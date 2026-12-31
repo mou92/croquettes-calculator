@@ -561,8 +561,8 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'croquettes_brands_v1';
-    const CLOUD_CACHE_KEY = 'croquettes_cloud_brands_v1';
+    const STORAGE_KEY = 'croquettes_brands_v2';
+    const CLOUD_CACHE_KEY = 'croquettes_cloud_brands_v2';
     const ADMIN_PIN = '1992';
 
     const DEFAULT_BRANDS = [
@@ -765,21 +765,39 @@
           if (Array.isArray(parsedCloud)) state.cloudBrands = parsedCloud;
         }
         if (!raw) {
-          state.brands = structuredClone(DEFAULT_BRANDS);
+          state.brands = mergeBrandsWithDefaults(state.cloudBrands);
           persistBrands();
           return;
         }
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          state.brands = parsed;
+          state.brands = mergeBrandsWithDefaults(parsed);
         } else {
-          state.brands = structuredClone(DEFAULT_BRANDS);
+          state.brands = mergeBrandsWithDefaults(state.cloudBrands);
         }
       } catch (err) {
         console.error('Error loading brands:', err);
         state.brands = structuredClone(DEFAULT_BRANDS);
       }
     }
+
+    // دمج الماركات الافتراضية الجديدة مع أي ماركات محفوظة أو سحابية لضمان عدم اختفائها
+    function mergeBrandsWithDefaults(existingList = []) {
+      const map = new Map();
+      for (const def of structuredClone(DEFAULT_BRANDS)) {
+        map.set(def.id, def);
+      }
+      for (const item of existingList) {
+        if (item && item.id) {
+          // نبقي التعديلات اليدوية للماركات القديمة، لكن نضمن وجود الماركات الجديدة من DEFAULT_BRANDS
+          if (!map.has(item.id)) {
+            map.set(item.id, item);
+          }
+        }
+      }
+      return Array.from(map.values());
+    }
+    window.mergeBrandsWithDefaults = mergeBrandsWithDefaults;
 
     function persistBrands() {
       try {
@@ -1166,11 +1184,21 @@
               const localOnly = appState.brands.filter(
                 (lb) => !cloudBrands.some((cb) => cb.id === lb.id)
               );
-              appState.brands = [...cloudBrands, ...localOnly];
+              // دمج الماركات السحابية + الماركات المحلية + الماركات الجديدة الافتراضية
+              appState.brands = mergeBrandsWithDefaults([...cloudBrands, ...localOnly]);
               persistBrands();
               populateBrandSelect();
               calculateFood();
               renderBrandsList();
+
+              // إذا كان الأدمن مفعلاً، نرفع أي ماركة افتراضية جديدة غير موجودة في السحابة
+              if (appState.isAdmin) {
+                DEFAULT_BRANDS.forEach((def) => {
+                  if (!cloudBrands.some((cb) => cb.id === def.id)) {
+                    saveBrandToCloud(def);
+                  }
+                });
+              }
             } else if (appState.isAdmin) {
               appState.brands.forEach((b) => saveBrandToCloud(b));
             }

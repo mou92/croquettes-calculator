@@ -158,7 +158,6 @@
             <p id="resultNote" class="text-sm text-slate-300 mt-2 leading-relaxed">
               اختر البيانات لحساب الكمية الدقيقة وفق جدول الماركة.
             </p>
-
             <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-white/10 text-center">
               <div class="bg-white/5 rounded-2xl p-3">
                 <div class="text-xs text-slate-300">لكل وجبة</div>
@@ -563,6 +562,7 @@
   <script>
     const STORAGE_KEY = 'croquettes_brands_v2';
     const CLOUD_CACHE_KEY = 'croquettes_cloud_brands_v2';
+    const DELETED_KEY = 'croquettes_deleted_brands_v2';
     const ADMIN_PIN = '1992';
 
     const DEFAULT_BRANDS = [
@@ -735,6 +735,7 @@
       petType: 'dog',
       brands: [],
       cloudBrands: [],
+      deletedIds: [],
       isAdmin: false
     };
     window.state = state;
@@ -760,6 +761,11 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const cloudRaw = localStorage.getItem(CLOUD_CACHE_KEY);
+        const deletedRaw = localStorage.getItem(DELETED_KEY);
+        if (deletedRaw) {
+          const parsedDeleted = JSON.parse(deletedRaw);
+          if (Array.isArray(parsedDeleted)) state.deletedIds = parsedDeleted;
+        }
         if (cloudRaw) {
           const parsedCloud = JSON.parse(cloudRaw);
           if (Array.isArray(parsedCloud)) state.cloudBrands = parsedCloud;
@@ -781,15 +787,17 @@
       }
     }
 
-    // دمج الماركات الافتراضية الجديدة مع أي ماركات محفوظة أو سحابية لضمان عدم اختفائها
+    // دمج الماركات الافتراضية الجديدة مع أي ماركات محفوظة أو سحابية مع احترام المحذوفات
     function mergeBrandsWithDefaults(existingList = []) {
+      const deletedSet = new Set(state.deletedIds || []);
       const map = new Map();
       for (const def of structuredClone(DEFAULT_BRANDS)) {
-        map.set(def.id, def);
+        if (!deletedSet.has(def.id)) {
+          map.set(def.id, def);
+        }
       }
       for (const item of existingList) {
-        if (item && item.id) {
-          // نبقي التعديلات اليدوية للماركات القديمة، لكن نضمن وجود الماركات الجديدة من DEFAULT_BRANDS
+        if (item && item.id && !deletedSet.has(item.id)) {
           if (!map.has(item.id)) {
             map.set(item.id, item);
           }
@@ -802,6 +810,7 @@
     function persistBrands() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.brands));
+        localStorage.setItem(DELETED_KEY, JSON.stringify(state.deletedIds || []));
       } catch (err) {
         console.error('Error saving brands:', err);
         showToast('تعذر حفظ البيانات في المتصفح', true);
@@ -965,10 +974,15 @@
         document.getElementById('monthlyKg').textContent = '0 كغ';
         document.getElementById('resultBrandBadge').textContent = '---';
         document.getElementById('tableCountBadge').textContent = '';
+        const twEl = document.getElementById('tableWeightDisplay');
+        const tgEl = document.getElementById('tableGramsDisplay');
+        if (twEl) twEl.textContent = '0 كغ';
+        if (tgEl) tgEl.textContent = '0 غ';
         return;
       }
 
       const interp = interpolateGrams(brand.points, weight);
+      const rawTableGrams = Math.round(interp.grams);
       const finalDaily = Math.round(interp.grams * activity);
       const perMeal = Math.round(finalDaily / meals);
       const monthlyKg = ((finalDaily * 30) / 1000).toFixed(2);
@@ -979,6 +993,11 @@
       document.getElementById('resultBrandBadge').textContent = brand.name;
       document.getElementById('interpStatus').textContent = interp.status;
       document.getElementById('resultNote').textContent = brand.note || 'تم الحساب بناءً على جدول الماركة المدخل.';
+
+      const twEl = document.getElementById('tableWeightDisplay');
+      const tgEl = document.getElementById('tableGramsDisplay');
+      if (twEl) twEl.textContent = `${weight} كغ`;
+      if (tgEl) tgEl.textContent = `${rawTableGrams} غ`;
 
       const sortedPoints = [...brand.points].sort((a, b) => a.weight - b.weight);
       document.getElementById('tableCountBadge').textContent = `${sortedPoints.length} نقاط`;
@@ -1042,6 +1061,7 @@
       const existingIndex = state.brands.findIndex(b => b.id === id);
 
       const brandObj = { id, petType, name, note, points };
+      state.deletedIds = (state.deletedIds || []).filter(itemId => itemId !== id);
       if (existingIndex >= 0) {
         state.brands[existingIndex] = brandObj;
         showToast(state.isAdmin ? 'تم تحديث الماركة للجميع' : 'تم تحديث الماركة في هاتفك فقط');
@@ -1104,15 +1124,25 @@
     }
 
     function deleteBrand(id) {
+      if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+      if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
       state.brands = state.brands.filter(b => b.id !== id);
+      state.cloudBrands = (state.cloudBrands || []).filter(b => b.id !== id);
+      try {
+        localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(state.cloudBrands));
+      } catch (e) {}
       persistBrands();
       populateBrandSelect();
       calculateFood();
       renderBrandsList();
-      showToast('تم حذف الماركة');
+      showToast(state.isAdmin ? 'تم حذف الماركة محلياً ومن السحابة' : 'تم حذف الماركة محلياً');
+      if (typeof window.deleteBrandFromCloud === 'function' && state.isAdmin) {
+        window.deleteBrandFromCloud(id);
+      }
     }
 
     function resetDefaults() {
+      state.deletedIds = [];
       state.brands = structuredClone(DEFAULT_BRANDS);
       persistBrands();
       populateBrandSelect();
@@ -1174,7 +1204,11 @@
             if (!snapshot.empty) {
               const cloudBrands = [];
               snapshot.forEach((docSnap) => {
-                cloudBrands.push(docSnap.data());
+                const data = docSnap.data();
+                const docId = data?.id || docSnap.id;
+                if (docId && !(appState.deletedIds || []).includes(docId)) {
+                  cloudBrands.push({ ...data, id: docId });
+                }
               });
               appState.cloudBrands = cloudBrands;
               try {
@@ -1184,17 +1218,18 @@
               const localOnly = appState.brands.filter(
                 (lb) => !cloudBrands.some((cb) => cb.id === lb.id)
               );
-              // دمج الماركات السحابية + الماركات المحلية + الماركات الجديدة الافتراضية
+              // دمج الماركات السحابية + الماركات المحلية + الماركات الجديدة الافتراضية مع استبعاد المحذوفة
               appState.brands = mergeBrandsWithDefaults([...cloudBrands, ...localOnly]);
               persistBrands();
               populateBrandSelect();
               calculateFood();
               renderBrandsList();
 
-              // إذا كان الأدمن مفعلاً، نرفع أي ماركة افتراضية جديدة غير موجودة في السحابة
+              // إذا كان الأدمن مفعلاً، نرفع أي ماركة افتراضية جديدة غير موجودة في السحابة ولا في المحذوفات
               if (appState.isAdmin) {
                 DEFAULT_BRANDS.forEach((def) => {
-                  if (!cloudBrands.some((cb) => cb.id === def.id)) {
+                  const isDeleted = (appState.deletedIds || []).includes(def.id);
+                  if (!isDeleted && !cloudBrands.some((cb) => cb.id === def.id)) {
                     saveBrandToCloud(def);
                   }
                 });
@@ -1234,11 +1269,13 @@
       try {
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'brands', id);
         await deleteDoc(ref);
+        showToast("تم الحذف من قاعدة البيانات السحابية ✓");
       } catch (err) {
         console.error("Error deleting from cloud:", err);
         showToast("تعذر الحذف من السحابة", true);
       }
     }
+    window.deleteBrandFromCloud = deleteBrandFromCloud;
 
     const originalSave = window.saveBrandTable;
     window.saveBrandTable = function (e) {
@@ -1246,15 +1283,6 @@
       const appState = window.state;
       if (savedBrand && appState && appState.isAdmin) {
         saveBrandToCloud(savedBrand);
-      }
-    };
-
-    const originalDelete = window.deleteBrand;
-    window.deleteBrand = function (id) {
-      originalDelete(id);
-      const appState = window.state;
-      if (appState && appState.isAdmin) {
-        deleteBrandFromCloud(id);
       }
     };
 

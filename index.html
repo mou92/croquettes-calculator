@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حاسبة الكروكيت للمربين</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- الشريط العلوي -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-sm">
+          🐾
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">حاسبة الكروكيت للمربين</h1>
+          <p class="text-xs text-slate-500">تقدير الكمية اليومية حسب نوع الحيوان، الماركة، والوزن</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="tabCalcBtn" onclick="switchTab('calc')" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white transition">
+          الحاسبة
+        </button>
+        <button id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          إدارة جداول الماركات
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- رسالة تنبيه داخلية بدلاً من alert -->
+  <div id="toast" class="fixed bottom-5 left-5 right-5 sm:right-auto sm:w-96 z-50 hidden">
+    <div id="toastInner" class="px-4 py-3 rounded-2xl shadow-lg text-sm font-bold text-white bg-emerald-600 flex items-center justify-between gap-3">
+      <span id="toastMsg">تم الحفظ</span>
+      <button onclick="hideToast()" class="text-white/80 hover:text-white">✕</button>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- تبويب الحاسبة -->
+    <section id="calcSection" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- نموذج الإدخال -->
+      <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">بيانات الحيوان والكروكيت</h2>
+          <span class="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full font-semibold">
+            حساب استيفائي (Interpolation)
+          </span>
+        </div>
+
+        <!-- نوع الحيوان -->
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">نوع الحيوان</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="petDogBtn" onclick="selectPetType('dog')" class="pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold transition">
+              <span class="text-xl">🐕</span>
+              <span>كلب</span>
+            </button>
+            <button type="button" id="petCatBtn" onclick="selectPetType('cat')" class="pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold hover:border-slate-300 transition">
+              <span class="text-xl">🐈</span>
+              <span>قط</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- الماركة -->
+        <div>
+          <label for="brandSelect" class="block text-sm font-bold text-slate-700 mb-2">نوع / ماركة الكروكيت</label>
+          <select id="brandSelect" onchange="calculateFood()" class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </select>
+        </div>
+
+        <!-- الوزن ومستوى النشاط -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="weightInput" class="block text-sm font-bold text-slate-700 mb-2">وزن الحيوان (كغ)</label>
+            <input id="weightInput" type="number" step="0.1" min="0.2" max="120" value="12" oninput="calculateFood()" class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <div>
+            <label for="activitySelect" class="block text-sm font-bold text-slate-700 mb-2">مستوى النشاط / الحالة</label>
+            <select id="activitySelect" onchange="calculateFood()" class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="0.85">منخفض / معقم / يميل للسمنة (-15%)</option>
+              <option value="1" selected>عادي / بالغ نشط (100%)</option>
+              <option value="1.2">مرتفع / عمل أو حركة كثيرة (+20%)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- عدد الوجبات -->
+        <div>
+          <label for="mealsSelect" class="block text-sm font-bold text-slate-700 mb-2">تقسيم الكمية على وجبات</label>
+          <select id="mealsSelect" onchange="calculateFood()" class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="1">وجبة واحدة يومياً</option>
+            <option value="2" selected>وجبتان يومياً</option>
+            <option value="3">3 وجبات يومياً</option>
+            <option value="4">4 وجبات يومياً</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- بطاقة النتيجة -->
+      <div class="lg:col-span-6 space-y-6">
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs uppercase tracking-wider bg-white/10 px-3 py-1 rounded-full font-semibold">الكمية اليومية المقدرة</span>
+            <span id="resultBrandBadge" class="text-xs text-amber-300 font-bold">---</span>
+          </div>
+
+          <div class="flex items-baseline gap-3 my-2">
+            <span id="dailyGrams" class="text-5xl sm:text-6xl font-extrabold text-amber-400">0</span>
+            <span class="text-xl font-bold text-slate-200">غرام / يوم</span>
+          </div>
+
+          <p id="resultNote" class="text-sm text-slate-300 mt-2 leading-relaxed">
+            اختر البيانات لحساب الكمية الدقيقة وفق جدول الماركة.
+          </p>
+
+          <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-white/10 text-center">
+            <div class="bg-white/5 rounded-2xl p-3">
+              <div class="text-xs text-slate-300">لكل وجبة</div>
+              <div id="perMealGrams" class="text-lg font-extrabold text-white mt-1">0 غ</div>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-3">
+              <div class="text-xs text-slate-300">استهلاك 30 يوم</div>
+              <div id="monthlyKg" class="text-lg font-extrabold text-white mt-1">0 كغ</div>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-3">
+              <div class="text-xs text-slate-300">نقطة الجدول</div>
+              <div id="interpStatus" class="text-xs font-bold text-emerald-300 mt-2">محسوب</div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button onclick="copySummary()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+              نسخ الملخص
+            </button>
+            <button onclick="resetDefaults()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition">
+              إعادة ضبط الجداول
+            </button>
+          </div>
+        </div>
+
+        <!-- جدول الماركة الحالي للمرجعية -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-slate-900">جدول الماركة المرجعي (الوزن → الغرام)</h3>
+            <span id="tableCountBadge" class="text-xs text-slate-500 font-semibold"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 px-3 font-bold">الوزن (كغ)</th>
+                  <th class="py-2 px-3 font-bold">الكمية اليومية (غ)</th>
+                </tr>
+              </thead>
+              <tbody id="referenceTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب إدارة جداول الماركات -->
+    <section id="manageSection" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">إضافة أو تعديل جدول ماركة كروكيت</h2>
+            <p class="text-xs text-slate-500 mt-1">أدخل نقاط الجدول المكتوبة على كيس الكروكيت (مثال: 5 كغ = 95 غ، 10 كغ = 160 غ، 20 كغ = 270 غ).</p>
+          </div>
+        </div>
+
+        <form id="brandForm" onsubmit="saveBrandTable(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">الحيوان</label>
+            <select id="formPetType" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold">
+              <option value="dog">كلب</option>
+              <option value="cat">قط</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-5">
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الماركة / الوصفة</label>
+            <input id="formBrandName" type="text" required placeholder="مثال: Royal Canin Medium Adult" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold" />
+          </div>
+
+          <div class="md:col-span-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظة قصيرة (اختياري)</label>
+            <input id="formNote" type="text" placeholder="مثال: للكلاب البالغة" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          </div>
+
+          <div class="md:col-span-12">
+            <label class="block text-xs font-bold text-slate-700 mb-1">نقاط الجدول (كل سطر: وزن:غرام)</label>
+            <textarea id="formPoints" rows="5" required placeholder="5:95&#10;10:160&#10;15:215&#10;20:270" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono"></textarea>
+          </div>
+
+          <div class="md:col-span-12 flex items-center gap-3">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition">
+              حفظ الجدول
+            </button>
+            <button type="button" onclick="clearBrandForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+              تفريغ الحقول
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- قائمة الماركات المحفوظة -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h3 class="text-base font-extrabold text-slate-900 mb-4">الماركات المحفوظة حالياً</h3>
+        <div id="brandsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // مفتاح التخزين المحلي
+    const STORAGE_KEY = 'croquettes_brands_v1';
+
+    // بيانات أولية استرشادية (يمكن للمربي تعديلها أو إضافة جداول حقيقية من الأكياس)
+    const DEFAULT_BRANDS = [
+      {
+        id: 'dog-rc-medium',
+        petType: 'dog',
+        name: 'Royal Canin Medium Adult (نموذجي)',
+        note: 'جدول استرشادي للكلاب المتوسطة - عدّله حسب الكيس',
+        points: [
+          { weight: 11, grams: 175 },
+          { weight: 15, grams: 221 },
+          { weight: 20, grams: 274 },
+          { weight: 25, grams: 324 }
+        ]
+      },
+      {
+        id: 'dog-proplan-large',
+        petType: 'dog',
+        name: 'Purina Pro Plan Large Adult (نموذجي)',
+        note: 'جدول استرشادي للكلاب الكبيرة',
+        points: [
+          { weight: 25, grams: 345 },
+          { weight: 35, grams: 445 },
+          { weight: 45, grams: 535 },
+          { weight: 60, grams: 665 }
+        ]
+      },
+      {
+        id: 'cat-rc-indoor',
+        petType: 'cat',
+        name: 'Royal Canin Indoor 27 (نموذجي)',
+        note: 'جدول استرشادي للقطط المنزلية',
+        points: [
+          { weight: 3, grams: 46 },
+          { weight: 4, grams: 57 },
+          { weight: 5, grams: 67 },
+          { weight: 6, grams: 76 }
+        ]
+      },
+      {
+        id: 'cat-brit-care',
+        petType: 'cat',
+        name: 'Brit Care Cat Sterilized (نموذجي)',
+        note: 'جدول استرشادي للقطط المعقمة',
+        points: [
+          { weight: 2, grams: 45 },
+          { weight: 4, grams: 65 },
+          { weight: 6, grams: 85 },
+          { weight: 8, grams: 105 }
+        ]
+      }
+    ];
+
+    let state = {
+      petType: 'dog',
+      brands: []
+    };
+
+    // إظهار رسالة تنبيه
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      document.getElementById('toastMsg').textContent = msg;
+      inner.className = `px-4 py-3 rounded-2xl shadow-lg text-sm font-bold text-white flex items-center justify-between gap-3 ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(hideToast, 3200);
+    }
+
+    function hideToast() {
+      document.getElementById('toast').classList.add('hidden');
+    }
+
+    // تحميل الماركات مع معالجة الأخطاء
+    function loadBrands() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state.brands = structuredClone(DEFAULT_BRANDS);
+          persistBrands();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.brands = parsed;
+        } else {
+          state.brands = structuredClone(DEFAULT_BRANDS);
+        }
+      } catch (err) {
+        console.error('Error loading brands:', err);
+        state.brands = structuredClone(DEFAULT_BRANDS);
+      }
+    }
+
+    function persistBrands() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.brands));
+      } catch (err) {
+        console.error('Error saving brands:', err);
+        showToast('تعذر حفظ البيانات في المتصفح', true);
+      }
+    }
+
+    // التبديل بين التبويبات
+    function switchTab(tab) {
+      const isCalc = tab === 'calc';
+      document.getElementById('calcSection').classList.toggle('hidden', !isCalc);
+      document.getElementById('manageSection').classList.toggle('hidden', isCalc);
+
+      document.getElementById('tabCalcBtn').className = isCalc
+        ? 'px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white transition'
+        : 'px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+
+      document.getElementById('tabManageBtn').className = !isCalc
+        ? 'px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white transition'
+        : 'px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+
+      if (!isCalc) renderBrandsList();
+    }
+
+    // اختيار نوع الحيوان
+    function selectPetType(type) {
+      state.petType = type;
+      const dogBtn = document.getElementById('petDogBtn');
+      const catBtn = document.getElementById('petCatBtn');
+
+      if (type === 'dog') {
+        dogBtn.className = 'pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold transition';
+        catBtn.className = 'pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold hover:border-slate-300 transition';
+        document.getElementById('weightInput').value = 15;
+      } else {
+        catBtn.className = 'pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold transition';
+        dogBtn.className = 'pet-btn flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold hover:border-slate-300 transition';
+        document.getElementById('weightInput').value = 4.5;
+      }
+
+      populateBrandSelect();
+      calculateFood();
+    }
+
+    // تعبئة قائمة الماركات حسب نوع الحيوان
+    function populateBrandSelect() {
+      const select = document.getElementById('brandSelect');
+      const filtered = state.brands.filter(b => b.petType === state.petType);
+      select.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'لا توجد ماركات مسجلة لهذا الحيوان';
+        select.appendChild(opt);
+        return;
+      }
+
+      for (const b of filtered) {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = b.name;
+        select.appendChild(opt);
+      }
+    }
+
+    // حساب الكمية بالاستيفاء الخطي (Linear Interpolation) مع تقدير آمن خارج الحدود
+    function interpolateGrams(points, weight) {
+      const sorted = [...points].sort((a, b) => a.weight - b.weight);
+      if (sorted.length === 0) return { grams: 0, status: 'بدون جدول' };
+      if (sorted.length === 1) return { grams: sorted[0].grams, status: 'نقطة واحدة' };
+
+      if (weight <= sorted[0].weight) {
+        const ratio = weight / sorted[0].weight;
+        return { grams: sorted[0].grams * Math.max(0.3, ratio), status: 'أقل من الجدول (تقديري)' };
+      }
+
+      const last = sorted[sorted.length - 1];
+      if (weight >= last.weight) {
+        const ratio = weight / last.weight;
+        return { grams: last.grams * Math.min(1.8, ratio), status: 'أعلى من الجدول (تقديري)' };
+      }
+
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const p1 = sorted[i];
+        const p2 = sorted[i + 1];
+        if (weight >= p1.weight && weight <= p2.weight) {
+          const t = (weight - p1.weight) / (p2.weight - p1.weight);
+          const grams = p1.grams + t * (p2.grams - p1.grams);
+          return { grams, status: 'ضمن الجدول بدقة' };
+        }
+      }
+
+      return { grams: last.grams, status: 'محسوب' };
+    }
+
+    function calculateFood() {
+      const brandId = document.getElementById('brandSelect').value;
+      const weight = parseFloat(document.getElementById('weightInput').value);
+      const activity = parseFloat(document.getElementById('activitySelect').value) || 1;
+      const meals = parseInt(document.getElementById('mealsSelect').value, 10) || 2;
+
+      const brand = state.brands.find(b => b.id === brandId);
+      const tbody = document.getElementById('referenceTableBody');
+      tbody.innerHTML = '';
+
+      if (!brand || !weight || weight <= 0) {
+        document.getElementById('dailyGrams').textContent = '0';
+        document.getElementById('perMealGrams').textContent = '0 غ';
+        document.getElementById('monthlyKg').textContent = '0 كغ';
+        document.getElementById('resultBrandBadge').textContent = '---';
+        document.getElementById('tableCountBadge').textContent = '';
+        return;
+      }
+
+      const interp = interpolateGrams(brand.points, weight);
+      const finalDaily = Math.round(interp.grams * activity);
+      const perMeal = Math.round(finalDaily / meals);
+      const monthlyKg = ((finalDaily * 30) / 1000).toFixed(2);
+
+      document.getElementById('dailyGrams').textContent = finalDaily;
+      document.getElementById('perMealGrams').textContent = `${perMeal} غ`;
+      document.getElementById('monthlyKg').textContent = `${monthlyKg} كغ`;
+      document.getElementById('resultBrandBadge').textContent = brand.name;
+      document.getElementById('interpStatus').textContent = interp.status;
+      document.getElementById('resultNote').textContent = brand.note || 'تم الحساب بناءً على جدول الماركة المدخل.';
+
+      const sortedPoints = [...brand.points].sort((a, b) => a.weight - b.weight);
+      document.getElementById('tableCountBadge').textContent = `${sortedPoints.length} نقاط`;
+
+      for (const pt of sortedPoints) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-bold text-slate-800">${pt.weight} كغ</td>
+          <td class="py-2 px-3 text-amber-700 font-extrabold">${pt.grams} غ</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // نسخ الملخص
+    function copySummary() {
+      const petLabel = state.petType === 'dog' ? 'كلب' : 'قط';
+      const brandName = document.getElementById('resultBrandBadge').textContent;
+      const weight = document.getElementById('weightInput').value;
+      const daily = document.getElementById('dailyGrams').textContent;
+      const perMeal = document.getElementById('perMealGrams').textContent;
+
+      const text = `الحيوان: ${petLabel} (${weight} كغ)\nالماركة: ${brandName}\nالكمية اليومية: ${daily} غ (${perMeal} للوجبة)`;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ ملخص الكمية');
+      } catch (e) {
+        showToast('تعذر النسخ', true);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // حفظ جدول ماركة جديد أو تعديله
+    function saveBrandTable(e) {
+      e.preventDefault();
+      const petType = document.getElementById('formPetType').value;
+      const name = document.getElementById('formBrandName').value.trim();
+      const note = document.getElementById('formNote').value.trim();
+      const rawPoints = document.getElementById('formPoints').value.trim();
+
+      const lines = rawPoints.split('\n').map(l => l.trim()).filter(Boolean);
+      const points = [];
+
+      for (const line of lines) {
+        const parts = line.split(/[:،,]/).map(s => s.trim());
+        const w = parseFloat(parts[0]);
+        const g = parseFloat(parts[1]);
+        if (!isNaN(w) && !isNaN(g) && w > 0 && g > 0) {
+          points.push({ weight: w, grams: g });
+        }
+      }
+
+      if (points.length < 2) {
+        showToast('أدخل نقطتين على الأقل بصيغة وزن:غرام (مثال 5:95)', true);
+        return;
+      }
+
+      const id = `${petType}-${name.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '-')}`;
+      const existingIndex = state.brands.findIndex(b => b.id === id);
+
+      const brandObj = { id, petType, name, note, points };
+      if (existingIndex >= 0) {
+        state.brands[existingIndex] = brandObj;
+        showToast('تم تحديث جدول الماركة');
+      } else {
+        state.brands.push(brandObj);
+        showToast('تمت إضافة الماركة بنجاح');
+      }
+
+      persistBrands();
+      populateBrandSelect();
+      calculateFood();
+      renderBrandsList();
+      clearBrandForm();
+    }
+
+    function clearBrandForm() {
+      document.getElementById('formBrandName').value = '';
+      document.getElementById('formNote').value = '';
+      document.getElementById('formPoints').value = '';
+    }
+
+    function renderBrandsList() {
+      const container = document.getElementById('brandsList');
+      container.innerHTML = '';
+
+      for (const b of state.brands) {
+        const card = document.createElement('div');
+        card.className = 'border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3';
+        const ptsText = b.points.map(p => `${p.weight}كغ→${p.grams}غ`).join(' | ');
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900">${b.name}</span>
+              <span class="text-xs px-2.5 py-1 rounded-full font-bold ${b.petType === 'dog' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">
+                ${b.petType === 'dog' ? 'كلب' : 'قط'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">${b.note || ''}</p>
+            <p class="text-xs font-mono text-slate-700 bg-slate-50 p-2 rounded-xl mt-2">${ptsText}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="editBrand('${b.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">تعديل</button>
+            <button onclick="deleteBrand('${b.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700">حذف</button>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    function editBrand(id) {
+      const b = state.brands.find(item => item.id === id);
+      if (!b) return;
+      document.getElementById('formPetType').value = b.petType;
+      document.getElementById('formBrandName').value = b.name;
+      document.getElementById('formNote').value = b.note || '';
+      document.getElementById('formPoints').value = b.points.map(p => `${p.weight}:${p.grams}`).join('\n');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteBrand(id) {
+      state.brands = state.brands.filter(b => b.id !== id);
+      persistBrands();
+      populateBrandSelect();
+      calculateFood();
+      renderBrandsList();
+      showToast('تم حذف الماركة');
+    }
+
+    function resetDefaults() {
+      state.brands = structuredClone(DEFAULT_BRANDS);
+      persistBrands();
+      populateBrandSelect();
+      calculateFood();
+      renderBrandsList();
+      showToast('تمت إعادة ضبط الجداول الافتراضية');
+    }
+
+    // تهيئة التطبيق
+    loadBrands();
+    populateBrandSelect();
+    calculateFood();
+  </script>
+</body>
+</html>

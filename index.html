@@ -34,16 +34,41 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="tabCalcBtn" onclick="switchTab('calc')" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white transition">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="tabCalcBtn" onclick="switchTab('calc')" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white transition whitespace-nowrap">
           الحاسبة
         </button>
-        <button id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap">
           إدارة جداول الماركات
+        </button>
+        <button id="adminToggleBtn" onclick="toggleAdminModal()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-300 hover:bg-slate-800 transition whitespace-nowrap">
+          🔒 وضع الأدمن
         </button>
       </div>
     </div>
   </header>
+
+  <!-- نافذة تفعيل وضع الأدمن (بدون alert/confirm) -->
+  <div id="adminModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">وضع إدارة العيادة (الأدمن)</h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p id="adminModalDesc" class="text-xs text-slate-600 leading-relaxed">
+        أدخل الرمز السري للعيادة لتفعيل النشر المباشر لكل المربين. بدون الرمز، أي ماركة يضيفها الزبون تبقى في هاتفه فقط.
+      </p>
+      <input id="adminPinInput" type="password" inputmode="numeric" maxlength="10" onkeydown="if(event.key==='Enter')submitAdminPin()" placeholder="أدخل الرمز السري" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="flex items-center gap-2 pt-1">
+        <button onclick="submitAdminPin()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition">
+          تفعيل وضع الأدمن
+        </button>
+        <button id="logoutAdminBtn" onclick="logoutAdmin()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold transition">
+          خروج
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- رسالة تنبيه داخلية -->
   <div id="toast" class="fixed bottom-5 left-5 right-5 sm:right-auto sm:w-96 z-50 hidden">
@@ -204,7 +229,6 @@
 
         <!-- مراحل الانتقال (4 بطاقات) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- اليوم 1 - 3 -->
           <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center space-y-3">
             <span class="inline-block px-3 py-1 rounded-full bg-slate-800 text-white text-xs font-bold">اليوم 1 إلى 3</span>
             <div class="h-4 w-full rounded-full overflow-hidden flex border border-slate-300 bg-white shadow-inner">
@@ -218,7 +242,6 @@
             </div>
           </div>
 
-          <!-- اليوم 3 - 6 -->
           <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center space-y-3">
             <span class="inline-block px-3 py-1 rounded-full bg-slate-800 text-white text-xs font-bold">اليوم 3 إلى 6</span>
             <div class="h-4 w-full rounded-full overflow-hidden flex border border-slate-300 bg-white shadow-inner">
@@ -232,7 +255,6 @@
             </div>
           </div>
 
-          <!-- اليوم 6 - 9 -->
           <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center space-y-3">
             <span class="inline-block px-3 py-1 rounded-full bg-slate-800 text-white text-xs font-bold">اليوم 6 إلى 9</span>
             <div class="h-4 w-full rounded-full overflow-hidden flex border border-slate-300 bg-white shadow-inner">
@@ -246,7 +268,6 @@
             </div>
           </div>
 
-          <!-- اليوم 10 وما بعده -->
           <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-3">
             <span class="inline-block px-3 py-1 rounded-full bg-emerald-700 text-white text-xs font-bold">اليوم 10 وما بعده</span>
             <div class="h-4 w-full rounded-full overflow-hidden flex border border-emerald-300 bg-white shadow-inner">
@@ -258,7 +279,6 @@
           </div>
         </div>
 
-        <!-- نصيحة إضافية سريعة -->
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
           <div class="flex-1 rounded-2xl bg-sky-50 border border-sky-200 p-3.5 text-xs text-sky-900 font-semibold leading-relaxed">
             💧 <strong>الماء النظيف:</strong> احرص دائماً على توفير ماء نقي ومتجدد يومياً بجانب الكروكيت، خاصة عند تناول الأغذية الجافة.
@@ -286,7 +306,6 @@
           </span>
         </div>
 
-        <!-- شريط النسب البصري -->
         <div class="h-5 w-full rounded-full overflow-hidden flex border border-slate-200 shadow-inner text-[11px] font-extrabold text-white text-center leading-5">
           <div class="bg-rose-500 h-full" style="width: 50%">50%</div>
           <div class="bg-emerald-500 h-full" style="width: 20%">20%</div>
@@ -360,7 +379,6 @@
 
       <!-- فواكه مفيدة vs فواكه سامة -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- 6 فواكه مفيدة -->
         <div class="bg-white rounded-3xl border border-emerald-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
           <div class="space-y-4">
             <div class="flex items-center gap-3">
@@ -393,7 +411,6 @@
           </div>
         </div>
 
-        <!-- 6 فواكه سامة -->
         <div class="bg-white rounded-3xl border border-rose-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
           <div class="space-y-4">
             <div class="flex items-center gap-3">
@@ -445,7 +462,6 @@
           </a>
         </div>
 
-        <!-- قائمة الخدمات -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div class="flex items-center gap-3 bg-white/10 rounded-2xl p-3.5 font-bold text-sm">
             <span class="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">✓</span>
@@ -473,7 +489,6 @@
           </div>
         </div>
 
-        <!-- العنوان والهاتف -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-white/10 text-sm text-slate-200">
           <div class="flex items-center gap-2 font-semibold">
             <span class="text-lg">📍</span>
@@ -534,7 +549,12 @@
 
       <!-- قائمة الماركات المحفوظة -->
       <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <h3 class="text-base font-extrabold text-slate-900 mb-4">الماركات المحفوظة حالياً</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">الماركات المحفوظة حالياً</h3>
+          <span id="adminModeBadge" class="text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-700">
+            وضع الزبون (حفظ محلي على الهاتف فقط)
+          </span>
+        </div>
         <div id="brandsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </section>
@@ -542,13 +562,142 @@
 
   <script>
     const STORAGE_KEY = 'croquettes_brands_v1';
+    const CLOUD_CACHE_KEY = 'croquettes_cloud_brands_v1';
+    const ADMIN_PIN = '1992';
 
     const DEFAULT_BRANDS = [
+      {
+        id: 'cat-happy-cat-perfect-mix',
+        petType: 'cat',
+        name: 'Happy Cat Profi-Line Perfect Mix (هابي كات)',
+        note: 'قطط بالغة — نشاط عادي (منزلي)',
+        points: [
+          { weight: 2, grams: 35 },
+          { weight: 3, grams: 45 },
+          { weight: 4, grams: 55 },
+          { weight: 5, grams: 60 },
+          { weight: 6, grams: 75 },
+          { weight: 7, grams: 80 },
+          { weight: 8, grams: 90 }
+        ]
+      },
+      {
+        id: 'cat-kynocat-sterilised',
+        petType: 'cat',
+        name: 'Kynocat Croquette Chat Stérilisés (كينوكات)',
+        note: 'قطط معقمة — متوسط المجال من الجدول',
+        points: [
+          { weight: 2.5, grams: 45 },
+          { weight: 4, grams: 60 },
+          { weight: 6, grams: 80 },
+          { weight: 7, grams: 90 }
+        ]
+      },
+      {
+        id: 'cat-megabone-mix-complet',
+        petType: 'cat',
+        name: 'Megabone Mix Complet (ميجابون)',
+        note: 'قطط — متوسط المجال من الجدول',
+        points: [
+          { weight: 2, grams: 40 },
+          { weight: 3, grams: 62.5 },
+          { weight: 5, grams: 87.5 },
+          { weight: 6, grams: 100 }
+        ]
+      },
+      {
+        id: 'cat-simba-adult-chicken',
+        petType: 'cat',
+        name: 'Simba Adult Chicken (سيمبا بالدجاج)',
+        note: 'قطط بالغة — جدول الحصة اليومية',
+        points: [
+          { weight: 3, grams: 50 },
+          { weight: 4, grams: 70 },
+          { weight: 5, grams: 90 }
+        ]
+      },
+      {
+        id: 'cat-lindo-mix-boeuf',
+        petType: 'cat',
+        name: 'Lindo Mix Au Boeuf (ليندو باللحم)',
+        note: 'قطط — جدول الحصة اليومية',
+        points: [
+          { weight: 3, grams: 50 },
+          { weight: 4, grams: 70 },
+          { weight: 5, grams: 90 }
+        ]
+      },
+      {
+        id: 'cat-monchat-junior-poulet',
+        petType: 'cat',
+        name: 'Monchat Junior Poulet (مونشات جونيور)',
+        note: 'قطط صغيرة/بالغة — متوسط المجال من الجدول',
+        points: [
+          { weight: 3, grams: 50 },
+          { weight: 5, grams: 82.5 },
+          { weight: 7, grams: 115 }
+        ]
+      },
+      {
+        id: 'cat-companino-vitalive-adult',
+        petType: 'cat',
+        name: 'Companino Vitalive Adult (كومبانينو)',
+        note: 'قطط بالغة — جدول الحصة اليومية',
+        points: [
+          { weight: 3, grams: 60 },
+          { weight: 4, grams: 80 },
+          { weight: 5, grams: 100 }
+        ]
+      },
+      {
+        id: 'dog-croqa-chiens',
+        petType: 'dog',
+        name: 'Croqa Croquette pour Chiens (كروكا)',
+        note: 'كلاب — متوسط المجال من الجدول',
+        points: [
+          { weight: 3, grams: 55 },
+          { weight: 7.5, grams: 112.5 },
+          { weight: 15, grams: 170 },
+          { weight: 25, grams: 250 },
+          { weight: 35, grams: 350 },
+          { weight: 45, grams: 450 }
+        ]
+      },
+      {
+        id: 'dog-promax-adult',
+        petType: 'dog',
+        name: 'Promax Premium Pet Food (بروماكس)',
+        note: 'كلاب — متوسط المجال من الجدول',
+        points: [
+          { weight: 7.5, grams: 140 },
+          { weight: 15, grams: 285 },
+          { weight: 25, grams: 375 },
+          { weight: 35, grams: 447.5 },
+          { weight: 45, grams: 535 },
+          { weight: 55, grams: 635 }
+        ]
+      },
+      {
+        id: 'dog-happy-dog-profi-line-puppy',
+        petType: 'dog',
+        name: 'Happy Dog Profi-Line Puppy (هابي دوغ جرو)',
+        note: 'حسب الوزن النهائي المتوقع للكلب (متوسط الأعمار)',
+        points: [
+          { weight: 5, grams: 90 },
+          { weight: 10, grams: 150 },
+          { weight: 20, grams: 230 },
+          { weight: 30, grams: 335 },
+          { weight: 40, grams: 410 },
+          { weight: 50, grams: 495 },
+          { weight: 60, grams: 540 },
+          { weight: 70, grams: 600 }
+        ]
+      },
       {
         id: 'dog-rc-medium',
         petType: 'dog',
         name: 'Royal Canin Medium Adult (نموذجي)',
-        note: 'جدول استرشادي للكلاب المتوسطة - عدّله حسب الكيس',
+        note: 'جدول استرشادي للكلاب المتوسطة',
         points: [
           { weight: 11, grams: 175 },
           { weight: 15, grams: 221 },
@@ -579,30 +728,23 @@
           { weight: 5, grams: 67 },
           { weight: 6, grams: 76 }
         ]
-      },
-      {
-        id: 'cat-brit-care',
-        petType: 'cat',
-        name: 'Brit Care Cat Sterilized (نموذجي)',
-        note: 'جدول استرشادي للقطط المعقمة',
-        points: [
-          { weight: 2, grams: 45 },
-          { weight: 4, grams: 65 },
-          { weight: 6, grams: 85 },
-          { weight: 8, grams: 105 }
-        ]
       }
     ];
 
     let state = {
       petType: 'dog',
-      brands: []
+      brands: [],
+      cloudBrands: [],
+      isAdmin: false
     };
+    window.state = state;
 
     function showToast(msg, isError = false) {
       const toast = document.getElementById('toast');
       const inner = document.getElementById('toastInner');
-      document.getElementById('toastMsg').textContent = msg;
+      const msgEl = document.getElementById('toastMsg');
+      if (!toast || !inner || !msgEl) return;
+      msgEl.textContent = msg;
       inner.className = `px-4 py-3 rounded-2xl shadow-lg text-sm font-bold text-white flex items-center justify-between gap-3 ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
       toast.classList.remove('hidden');
       clearTimeout(window._toastTimer);
@@ -610,12 +752,18 @@
     }
 
     function hideToast() {
-      document.getElementById('toast').classList.add('hidden');
+      const toast = document.getElementById('toast');
+      if (toast) toast.classList.add('hidden');
     }
 
     function loadBrands() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
+        const cloudRaw = localStorage.getItem(CLOUD_CACHE_KEY);
+        if (cloudRaw) {
+          const parsedCloud = JSON.parse(cloudRaw);
+          if (Array.isArray(parsedCloud)) state.cloudBrands = parsedCloud;
+        }
         if (!raw) {
           state.brands = structuredClone(DEFAULT_BRANDS);
           persistBrands();
@@ -640,6 +788,62 @@
         console.error('Error saving brands:', err);
         showToast('تعذر حفظ البيانات في المتصفح', true);
       }
+    }
+
+    function updateAdminUI() {
+      const btn = document.getElementById('adminToggleBtn');
+      const badge = document.getElementById('adminModeBadge');
+      const logoutBtn = document.getElementById('logoutAdminBtn');
+      if (state.isAdmin) {
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-500 transition';
+        btn.textContent = '🔓 أدمن نشط (1992)';
+        if (badge) {
+          badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800';
+          badge.textContent = 'وضع الأدمن (النشر للجميع مفعل)';
+        }
+        if (logoutBtn) logoutBtn.classList.remove('hidden');
+      } else {
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-300 hover:bg-slate-800 transition';
+        btn.textContent = '🔒 وضع الأدمن';
+        if (badge) {
+          badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-700';
+          badge.textContent = 'وضع الزبون (حفظ محلي على الهاتف فقط)';
+        }
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleAdminModal() {
+      const modal = document.getElementById('adminModal');
+      document.getElementById('adminPinInput').value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateAdminUI();
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById('adminModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitAdminPin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (pin === ADMIN_PIN) {
+        state.isAdmin = true;
+        updateAdminUI();
+        closeAdminModal();
+        showToast('تم تفعيل وضع الأدمن — أي تعديل سيُرفع للجميع');
+      } else {
+        showToast('الرمز السري غير صحيح', true);
+      }
+    }
+
+    function logoutAdmin() {
+      state.isAdmin = false;
+      updateAdminUI();
+      closeAdminModal();
+      showToast('تم الخروج من وضع الأدمن');
     }
 
     function switchTab(tab) {
@@ -822,10 +1026,10 @@
       const brandObj = { id, petType, name, note, points };
       if (existingIndex >= 0) {
         state.brands[existingIndex] = brandObj;
-        showToast('تم تحديث جدول الماركة');
+        showToast(state.isAdmin ? 'تم تحديث الماركة للجميع' : 'تم تحديث الماركة في هاتفك فقط');
       } else {
         state.brands.push(brandObj);
-        showToast('تمت إضافة الماركة بنجاح');
+        showToast(state.isAdmin ? 'تمت إضافة الماركة للجميع' : 'تمت إضافة الماركة في هاتفك فقط');
       }
 
       persistBrands();
@@ -834,7 +1038,6 @@
       renderBrandsList();
       clearBrandForm();
 
-      // إرجاع الكائن ليتم رفعه إلى Firebase
       return brandObj;
     }
 
@@ -901,6 +1104,7 @@
     }
 
     loadBrands();
+    updateAdminUI();
     populateBrandSelect();
     calculateFood();
   </script>
@@ -947,18 +1151,28 @@
         onSnapshot(
           brandsRef,
           (snapshot) => {
+            const appState = window.state;
+            if (!appState) return;
             if (!snapshot.empty) {
               const cloudBrands = [];
               snapshot.forEach((docSnap) => {
                 cloudBrands.push(docSnap.data());
               });
-              state.brands = cloudBrands;
+              appState.cloudBrands = cloudBrands;
+              try {
+                localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBrands));
+              } catch (e) {}
+
+              const localOnly = appState.brands.filter(
+                (lb) => !cloudBrands.some((cb) => cb.id === lb.id)
+              );
+              appState.brands = [...cloudBrands, ...localOnly];
               persistBrands();
               populateBrandSelect();
               calculateFood();
               renderBrandsList();
-            } else {
-              state.brands.forEach((b) => saveBrandToCloud(b));
+            } else if (appState.isAdmin) {
+              appState.brands.forEach((b) => saveBrandToCloud(b));
             }
           },
           (error) => {
@@ -975,7 +1189,8 @@
     }
 
     async function saveBrandToCloud(brandObj) {
-      if (!db || !currentUser) return;
+      const appState = window.state;
+      if (!db || !currentUser || !appState || !appState.isAdmin) return;
       try {
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'brands', brandObj.id);
         await setDoc(ref, brandObj);
@@ -986,7 +1201,8 @@
     }
 
     async function deleteBrandFromCloud(id) {
-      if (!db || !currentUser) return;
+      const appState = window.state;
+      if (!db || !currentUser || !appState || !appState.isAdmin) return;
       try {
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'brands', id);
         await deleteDoc(ref);
@@ -996,11 +1212,11 @@
       }
     }
 
-    // حفظ الكائن المرجَع من originalSave قبل تفريغ الفورم
     const originalSave = window.saveBrandTable;
     window.saveBrandTable = function (e) {
       const savedBrand = originalSave(e);
-      if (savedBrand) {
+      const appState = window.state;
+      if (savedBrand && appState && appState.isAdmin) {
         saveBrandToCloud(savedBrand);
       }
     };
@@ -1008,7 +1224,10 @@
     const originalDelete = window.deleteBrand;
     window.deleteBrand = function (id) {
       originalDelete(id);
-      deleteBrandFromCloud(id);
+      const appState = window.state;
+      if (appState && appState.isAdmin) {
+        deleteBrandFromCloud(id);
+      }
     };
 
     initCloudSync();
